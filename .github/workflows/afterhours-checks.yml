@@ -3,13 +3,11 @@ name: AFTERHOURS checks
 on:
   push:
     paths:
-      - 'afterhours/**'
-      - 'AFTERHOURS.md'
+      - '**'
       - '.github/workflows/afterhours-checks.yml'
   pull_request:
     paths:
-      - 'afterhours/**'
-      - 'AFTERHOURS.md'
+      - '**'
       - '.github/workflows/afterhours-checks.yml'
 
 permissions:
@@ -27,4 +25,4 @@ jobs:
         with:
           python-version: '3.12'
       - name: Validate app, assets and inline JavaScript
-        run: python afterhours/tests/smoke_test.py
+        run: python tests/smoke_test.py
