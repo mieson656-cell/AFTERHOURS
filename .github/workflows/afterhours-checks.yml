@@ -1,0 +1,30 @@
+name: AFTERHOURS checks
+
+on:
+  push:
+    paths:
+      - 'afterhours/**'
+      - 'AFTERHOURS.md'
+      - '.github/workflows/afterhours-checks.yml'
+  pull_request:
+    paths:
+      - 'afterhours/**'
+      - 'AFTERHOURS.md'
+      - '.github/workflows/afterhours-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  static-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate app, assets and inline JavaScript
+        run: python afterhours/tests/smoke_test.py
