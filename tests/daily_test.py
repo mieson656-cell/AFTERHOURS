@@ -48,6 +48,31 @@ with sync_playwright() as playwright:
         assert streak.inner_text() == "Серия: 0 дней"
         assert not errors, errors
         page.close()
+
+    # Seed the origin before the first page that registers the service worker.
+    page = browser.new_page()
+    page.set_default_timeout(10000)
+    page.goto(home + "icon.svg")
+    page.evaluate("""async () => {
+        await caches.open('d3n-afterhours-v1');
+        const other = await caches.open('other-app');
+        await other.put('/', new Response('other app data'));
+    }""")
+    page.goto(home)
+    page.wait_for_function("navigator.serviceWorker.controller?.state === 'activated'")
+    assert not page.evaluate("caches.has('d3n-afterhours-v1')")
+    assert page.evaluate("""async () => {
+        const response = await caches.match('/', {cacheName: 'other-app'});
+        return response?.text();
+    }""") == "other app data"
+    page.context.set_offline(True)
+    response = page.reload()
+    assert response.ok and response.from_service_worker
+    page.locator('.hero a[href="#chaos"]').click()
+    assert page.locator("#daily-title").inner_text()
+    page.locator("#generate").click()
+    assert page.locator("#recent li").count() == 1
+    page.close()
     browser.close()
 server.shutdown()
 server.server_close()
