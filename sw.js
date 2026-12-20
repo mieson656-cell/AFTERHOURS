@@ -1,4 +1,4 @@
-const CACHE = "d3n-afterhours-v1";
+const CACHE = "d3n-afterhours-v2";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", ...Array.from({length:8}, (_,i) => "./wallpapers/" + String(i+1).padStart(2,"0") + ".svg")];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));

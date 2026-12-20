@@ -10,11 +10,12 @@ Open `index.html` in a browser. For PWA installation and offline caching, serve 
 python -m http.server 8000
 ```
 
-Then open `http://localhost:8000/afterhours/` from the repository root.
+Then open `http://localhost:8000/` from the repository root.
 
 ## Features
 - Responsive dark interface with optional light theme.
 - 24 randomized Minecraft challenges and category filters.
+- Daily Minecraft challenge at `/#chaos`. Everyone sees the same task for a given local date. Mark it complete once per day in this browser. Missing a day resets the streak.
 - Signal Run: a 20-second reaction challenge with a locally stored record.
 - PC Lab upgrade checklist with local progress saving.
 - Eight original SVG wallpapers (four desktop, four phone).
@@ -26,7 +27,7 @@ Then open `http://localhost:8000/afterhours/` from the repository root.
 From repository root:
 
 ```bash
-python afterhours/tests/smoke_test.py
+python tests/smoke_test.py
 ```
 
 GitHub Actions runs the same structural, SVG, manifest and inline-JavaScript checks on pushes and pull requests.
@@ -42,3 +43,4 @@ The cinema section is a set of themed story cards, not a video player. The MP4 a
 ## Publishing
 
 See [GitHub Pages deployment](./docs/pages-deployment.md). The deployment workflow is manual and publishing is not enabled automatically.
+Optional browser test (Python Playwright with Chromium installed): `python tests/daily_test.py`. The test starts its own loopback HTTP server.
