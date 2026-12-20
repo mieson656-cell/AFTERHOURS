@@ -51,8 +51,28 @@ function route(){show(location.hash||'#home')}
 window.addEventListener('hashchange',route);route();
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>location.hash=b.dataset.go==='quest'?'#cinema':'#'+b.dataset.go));
 $('#today').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
-$('#theme').addEventListener('click',()=>{document.body.classList.toggle('light');localStorage.setItem('afterhours-theme',document.body.classList.contains('light')?'light':'dark')});
-if(localStorage.getItem('afterhours-theme')==='light')document.body.classList.add('light');
+function readLocal(key) {
+  try { return localStorage.getItem(key); }
+  catch { return null; }
+}
+function writeLocal(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+    return true;
+  } catch {
+    toast('Не удалось сохранить изменения в браузере');
+    return false;
+  }
+}
+function readChecklist() {
+  try {
+    const items = JSON.parse(readLocal('afterhours-tasks'));
+    return Array.isArray(items) ? items : [];
+  } catch { return []; }
+}
+$('#theme').addEventListener('click',()=>{document.body.classList.toggle('light');writeLocal('afterhours-theme',document.body.classList.contains('light')?'light':'dark')});
+if(readLocal('afterhours-theme')==='light')document.body.classList.add('light');
 const events=[
 ['Смена хотбара','Следующие 60 секунд используй только хотбар, не открывая инвентарь.','chaotic'],['Ночной режим','Убери факелы на минуту и ориентируйся по звёздам.','weird'],['Мини-база','Построй базу не больше 5×5 блоков.','helpful'],['Смена маршрута','Иди строго в противоположную сторону 45 секунд.','weird'],['Срочная уборка','Освободи пять слотов инвентаря за 30 секунд.','helpful'],['Без прыжков','Следующие две минуты нельзя прыгать.','chaotic'],['Охота за цветом','Найди три блока одного редкого цвета.','weird'],['Быстрый шахтёр','Добудь 16 каменных блоков за минуту.','helpful'],['Левый поворот','На каждом перекрёстке выбирай левую дорогу.','chaotic'],['Сторожевой пост','Наблюдай за местностью с высоты 45 секунд.','weird'],['Инвентарь наоборот','Переложи предметы в обратном порядке.','chaotic'],['Маленький сад','Посади три вида растений рядом с домом.','helpful'],['Тихий режим','Не ломай блоки следующие 40 секунд.','weird'],['Бросок жемчуга','Используй жемчуг края, если он есть.','chaotic'],['Путь домой','Вернись на базу без карты и координат.','helpful'],['Смена высоты','Поднимись на 20 блоков за минуту.','weird'],['Слепой крафт','Скрафти полезный предмет по памяти.','chaotic'],['Добыча дерева','Собери 16 брёвен, не используя топор.','weird'],['Водная пауза','Найди воду и постой в ней 20 секунд.','helpful'],['Три сундука','Проверь три ближайших сундука.','chaotic'],['Паркур','Перепрыгни пять естественных препятствий.','weird'],['Порядок','Разложи ресурсы по типам.','helpful'],['Новый ориентир','Найди точку, которую видно издалека.','weird'],['Рискованный обмен','Замени один предмет в руке на случайный ресурс.','chaotic']];
 
@@ -115,16 +135,16 @@ let last=null,recent=[],current=null;
 function gen(){const f=$('input[name=kind]:checked').value,pool=events.filter(e=>f==='all'||e[2]===f);let e=pool[Math.floor(Math.random()*pool.length)];if(pool.length>1&&e===last)e=pool[(pool.indexOf(e)+1)%pool.length];last=current=e;recent.unshift(e[0]);recent=recent.slice(0,5);$('#event').innerHTML='<div class="eyebrow">'+e[2].toUpperCase()+' EVENT</div><h2></h2><p></p>';$('#event h2').textContent=e[0];$('#event p').textContent=e[1];$('#recent').replaceChildren(...recent.map(x=>{const li=document.createElement('li');li.textContent=x;return li}));$('#count').textContent=pool.length}
 $('#generate').addEventListener('click',gen);$$('input[name=kind]').forEach(x=>x.addEventListener('change',()=>$('#count').textContent=events.filter(e=>x.value==='all'||e[2]===x.value).length));
 $('#copy').addEventListener('click',async()=>{if(!current)return toast('Сначала создай событие.');try{await navigator.clipboard.writeText(current.join(' — '));toast('Скопировано.')}catch{toast('Буфер обмена недоступен.')}});
-let state='idle',hits=0,best=Number(localStorage.getItem('afterhours-best')||0),end=0,timer=0,interval=0;
+let state='idle',hits=0,best=Number(readLocal('afterhours-best')||0),end=0,timer=0,interval=0;
 function paint(){ $('#hits').textContent=hits;$('#best').textContent=best||'—' }
 function stop(){clearTimeout(timer);clearInterval(interval)}
-function finish(){stop();state='over';$('#time').textContent='0.0';if(hits>best){best=hits;localStorage.setItem('afterhours-best',best)}paint();$('#target').className='target over';$('#target').textContent=hits+' HITS';$('#signalStatus').textContent='ROUND COMPLETE'}
+function finish(){stop();state='over';$('#time').textContent='0.0';if(hits>best){best=hits;writeLocal('afterhours-best',best)}paint();$('#target').className='target over';$('#target').textContent=hits+' HITS';$('#signalStatus').textContent='ROUND COMPLETE'}
 function schedule(){clearTimeout(timer);if(performance.now()>=end)return finish();timer=setTimeout(()=>{if(performance.now()>=end)return finish();state='go';$('#target').className='target go';$('#target').textContent='GO!'},650+Math.random()*1200)}
 function start(){stop();hits=0;paint();state='wait';end=performance.now()+20000;$('#target').className='target wait';$('#target').textContent='WAIT';$('#signalStatus').textContent='WAIT FOR GREEN';$('#time').textContent='20.0';interval=setInterval(()=>{const left=Math.max(0,(end-performance.now())/1000);$('#time').textContent=left.toFixed(1);if(left<=0)finish()},70);schedule()}
 $('#target').addEventListener('click',()=>{if(state==='idle'||state==='over'){start();return}if(state==='wait'){stop();state='over';$('#target').className='target over';$('#target').textContent='FALSE START';$('#signalStatus').textContent='EARLY TAP — TRY AGAIN';$('#time').textContent='0.0';return}hits++;paint();state='wait';$('#target').className='target wait';$('#target').textContent='WAIT';$('#signalStatus').textContent='NICE HIT';schedule()});
-$('#reset').addEventListener('click',()=>{stop();hits=0;best=0;state='idle';localStorage.removeItem('afterhours-best');paint();$('#time').textContent='20.0';$('#target').className='target';$('#target').textContent='START';$('#signalStatus').textContent='READY WHEN YOU ARE';toast('Рекорд сброшен.')});paint();
-const saved=JSON.parse(localStorage.getItem('afterhours-tasks')||'[]'),checks=$$('#tasks input');
-function progress(){const n=checks.filter(x=>x.checked).length,p=Math.round(n/checks.length*100);$('#percent').textContent=p+'%';$('#bar').style.width=p+'%';localStorage.setItem('afterhours-tasks',JSON.stringify(checks.filter(x=>x.checked).map(x=>x.value)))}
+$('#reset').addEventListener('click',()=>{stop();hits=0;best=0;state='idle';const cleared=writeLocal('afterhours-best',null);paint();$('#time').textContent='20.0';$('#target').className='target';$('#target').textContent='START';$('#signalStatus').textContent='READY WHEN YOU ARE';if(cleared)toast('Рекорд сброшен.')});paint();
+const saved=readChecklist(),checks=$$('#tasks input');
+function progress(event){const n=checks.filter(x=>x.checked).length,p=Math.round(n/checks.length*100);$('#percent').textContent=p+'%';$('#bar').style.width=p+'%';if(event)writeLocal('afterhours-tasks',JSON.stringify(checks.filter(x=>x.checked).map(x=>x.value)))}
 checks.forEach(x=>{x.checked=saved.includes(x.value);x.addEventListener('change',progress)});progress();
 const walls=[['Deep Signal','desktop'],['Cyan Static','desktop'],['Afterglow','desktop'],['Grid Memory','desktop'],['Night Pulse','phone'],['Quiet Orbit','phone'],['Ember Line','phone'],['Blue Hour','phone']];
 function renderWalls(filter='all'){$('#wallgrid').replaceChildren(...walls.filter(w=>filter==='all'||w[1]===filter).map((w,i)=>{const card=document.createElement('article');card.className='wall';const art=document.createElement('div');art.className='wallpreview';const title=document.createElement('h3');title.textContent=w[0];const note=document.createElement('p');note.className='muted';note.textContent=w[1].toUpperCase();const link=document.createElement('a');link.href='./wallpapers/'+String(walls.indexOf(w)+1).padStart(2,'0')+'.svg';link.download=w[0].toLowerCase().replaceAll(' ','-')+'.svg';link.textContent='Скачать SVG ↗';card.append(art,title,note,link);return card}))}
